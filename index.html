@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PromptVault | AI Prompt Manager</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom scrollbar for prompt textarea/cards */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-indigo-600 text-white p-2 rounded-xl shadow-md shadow-indigo-100">
+                    <i class="fa-solid fa-terminal text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight text-slate-900">PromptVault</h1>
+                    <p class="text-xs text-slate-500 font-medium">Your personal AI prompt repository</p>
+                </div>
+            </div>
+            <div class="text-sm text-slate-500 bg-slate-100 px-3 py-1.5 rounded-full font-medium">
+                <span id="prompt-count">0</span> Prompts Saved
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 grid grid-cols-1 lg:grid-cols-3 gap-8 w-full">
+        
+        <div class="lg:col-span-1">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs sticky top-24">
+                <h2 class="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-square-plus text-indigo-600"></i> Save New Prompt
+                </h2>
+                
+                <form id="prompt-form" class="space-y-4">
+                    <div>
+                        <label for="prompt-title" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Prompt Title</label>
+                        <input type="text" id="prompt-title" required placeholder="e.g., Cinematic Midjourney Portrait" 
+                            class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-sm transition-all">
+                    </div>
+
+                    <div>
+                        <label for="prompt-category" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Category</label>
+                        <select id="prompt-category" required 
+                            class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-sm transition-all bg-white">
+                            <option value="Image Generation">Image Generation (Midjourney, DALL-E)</option>
+                            <option value="Video Generation">Video Generation (Sora, Runway)</option>
+                            <option value="Website Generation">Website/Code Generation (Claude, GPT)</option>
+                            <option value="Text & Copywriting">Text & Copywriting</option>
+                            <option value="Other">Other / General Assistant</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="prompt-text" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">The Prompt</label>
+                        <textarea id="prompt-text" required rows="6" placeholder="Paste your AI prompt instructions here..." 
+                            class="w-full px-3.5 py-2 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-sm transition-all resize-y"></textarea>
+                    </div>
+
+                    <button type="submit" 
+                        class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 px-4 rounded-xl shadow-lg shadow-indigo-600/10 transition-all flex items-center justify-center gap-2 text-sm cursor-pointer">
+                        <i class="fa-solid fa-bookmark"></i> Save Prompt
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="lg:col-span-2 space-y-6">
+            
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row gap-3 items-center justify-between">
+                <div class="relative w-full sm:w-72">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                    <input type="text" id="search-bar" placeholder="Search prompts..." 
+                        class="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-sm transition-all">
+                </div>
+                
+                <div class="flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
+                    <span class="text-xs font-medium text-slate-400 whitespace-nowrap"><i class="fa-solid fa-filter"></i> Filter:</span>
+                    <select id="filter-category" 
+                        class="px-3 py-1.5 border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-xs transition-all bg-white font-medium text-slate-600">
+                        <option value="All">All Categories</option>
+                        <option value="Image Generation">Image Generation</option>
+                        <option value="Video Generation">Video Generation</option>
+                        <option value="Website Generation">Website Generation</option>
+                        <option value="Text & Copywriting">Text & Copywriting</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="prompts-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                </div>
+
+            <div id="empty-state" class="hidden flex-col items-center justify-center text-center p-12 bg-white rounded-2xl border border-dashed border-slate-300">
+                <div class="bg-slate-100 text-slate-400 p-4 rounded-full mb-3">
+                    <i class="fa-solid fa-folder-open text-3xl"></i>
+                </div>
+                <h3 class="text-base font-semibold text-slate-700">No prompts found</h3>
+                <p class="text-sm text-slate-400 max-w-xs mt-1">Start by adding your first AI prompt using the form creation tool on the left.</p>
+            </div>
+
+        </div>
+    </main>
+
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-sm py-2.5 px-4 rounded-xl shadow-xl transition-all duration-300 transform translate-y-20 opacity-0 flex items-center gap-2 z-50">
+        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toast-message">Copied to clipboard!</span>
+    </div>
+
+    <script>
+        // DOM Elements
+        const promptForm = document.getElementById('prompt-form');
+        const promptTitle = document.getElementById('prompt-title');
+        const promptCategory = document.getElementById('prompt-category');
+        const promptText = document.getElementById('prompt-text');
+        const promptsContainer = document.getElementById('prompts-container');
+        const emptyState = document.getElementById('empty-state');
+        const searchBar = document.getElementById('search-bar');
+        const filterCategory = document.getElementById('filter-category');
+        const promptCountEl = document.getElementById('prompt-count');
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toast-message');
+
+        // Initial State Array (loads from localStorage)
+        let prompts = JSON.parse(localStorage.getItem('saved_ai_prompts')) || [];
+
+        // Prepopulate with seed items if completely empty to showcase UI cleanly
+        if (prompts.length === 0) {
+            prompts = [
+                {
+                    id: 1710000000000,
+                    title: "Hyper-Realistic UI Landing Page",
+                    category: "Website Generation",
+                    text: "Act as an expert frontend engineer. Generate a clean, highly conversion-optimized landing page layout for a modern SaaS tool using Tailwind CSS. Include a sticky navigation, hero section with a glowing gradient layout, social proof grid, pricing structural cards, and a sleek dark-mode aesthetic toggle template."
+                },
+                {
+                    id: 1710000000001,
+                    title: "Cinematic Neo-Noir Street Photography",
+                    category: "Image Generation",
+                    text: "Cinematic wide shot of cyberpunk streets of Tokyo after heavy rainfall, vibrant neon reflections cutting through puddle surfaces, moody atmospheric lighting, captured on 35mm anamorphic lens, highly detailed textures, photorealistic, 8k resolution, night time color grading --ar 16:9 --style raw"
+                }
+            ];
+            saveToLocalStorage();
+        }
+
+        // Save state to browser Storage
+        function saveToLocalStorage() {
+            localStorage.setItem('saved_ai_prompts', JSON.stringify(prompts));
+            promptCountEl.textContent = prompts.length;
+        }
+
+        // Trigger Notification Toast
+        function showToast(message) {
+            toastMessage.textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+            
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+
+        // Dynamic Badge Color Controller
+        function getCategoryBadgeClass(category) {
+            switch(category) {
+                case 'Image Generation': return 'bg-purple-50 text-purple-700 border-purple-200';
+                case 'Video Generation': return 'bg-pink-50 text-pink-700 border-pink-200';
+                case 'Website Generation': return 'bg-blue-50 text-blue-700 border-blue-200';
+                case 'Text & Copywriting': return 'bg-amber-50 text-amber-700 border-amber-200';
+                default: return 'bg-slate-100 text-slate-700 border-slate-200';
+            }
+        }
+
+        // Render Cards Matrix
+        function renderPrompts() {
+            const searchQuery = searchBar.value.toLowerCase();
+            const categoryFilter = filterCategory.value;
+
+            // Filter items matching conditions
+            const filteredPrompts = prompts.filter(item => {
+                const matchesSearch = item.title.toLowerCase().includes(searchQuery) || item.text.toLowerCase().includes(searchQuery);
+                const matchesCategory = categoryFilter === 'All' || item.category === categoryFilter;
+                return matchesSearch && matchesCategory;
+            });
+
+            // Update Count display
+            promptCountEl.textContent = prompts.length;
+
+            // Toggle Empty State view layout wrapper
+            if (filteredPrompts.length === 0) {
+                promptsContainer.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+                return;
+            } else {
+                emptyState.classList.remove('flex');
+                emptyState.classList.add('hidden');
+            }
+
+            // Build structural grid inner HTML
+            promptsContainer.innerHTML = filteredPrompts.map(prompt => {
+                const badgeStyle = getCategoryBadgeClass(prompt.category);
+                return `
+                    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between group">
+                        <div>
+                            <div class="flex items-start justify-between gap-2 mb-2">
+                                <span class="text-[11px] font-semibold tracking-wide px-2.5 py-0.5 rounded-full border ${badgeStyle}">
+                                    ${prompt.category}
+                                </span>
+                                <button onclick="deletePrompt(${prompt.id})" class="text-slate-400 hover:text-rose-600 transition-colors p-1 cursor-pointer" title="Delete Prompt">
+                                    <i class="fa-regular fa-trash-can text-sm"></i>
+                                </button>
+                            </div>
+                            <h3 class="font-bold text-slate-900 text-base mb-2 group-hover:text-indigo-600 transition-colors line-clamp-1">${prompt.title}</h3>
+                            <div class="relative bg-slate-50 border border-slate-100 rounded-xl p-3 max-h-40 overflow-y-auto mb-4">
+                                <p class="text-slate-600 text-xs leading-relaxed whitespace-pre-wrap select-all font-mono">${escapeHtml(prompt.text)}</p>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-2 border-t border-slate-100 pt-3">
+                            <button onclick="copyPrompt('${prompt.id}')" id="copy-btn-${prompt.id}"
+                                class="flex items-center justify-center gap-1.5 text-xs font-semibold bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-700 py-2 px-3 rounded-lg transition-colors cursor-pointer">
+                                <i class="fa-regular fa-copy"></i> Copy Prompt
+                            </button>
+                            <button onclick="sharePrompt('${prompt.id}')" 
+                                class="flex items-center justify-center gap-1.5 text-xs font-semibold bg-slate-100 hover:bg-indigo-50 hover:text-indigo-600 text-slate-700 py-2 px-3 rounded-lg transition-colors cursor-pointer">
+                                <i class="fa-solid fa-arrow-up-from-bracket"></i> Share
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Helper function to safely escape text strings for HTML placement
+        function escapeHtml(text) {
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // Add Prompt Event Handler
+        promptForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const newPrompt = {
+                id: Date.now(),
+                title: promptTitle.value.trim(),
+                category: promptCategory.value,
+                text: promptText.value.trim()
+            };
+
+            prompts.unshift(newPrompt); // Add new entry to start of list array
+            saveToLocalStorage();
+            renderPrompts();
+            
+            // Reset fields
+            promptForm.reset();
+            showToast('Prompt added successfully!');
+        });
+
+        // Delete Prompt Logic
+        function deletePrompt(id) {
+            if (confirm('Are you sure you want to remove this prompt entry?')) {
+                prompts = prompts.filter(item => item.id !== id);
+                saveToLocalStorage();
+                renderPrompts();
+                showToast('Prompt entry removed.');
+            }
+        }
+
+        // Copy Prompt Content Logic
+        function copyPrompt(id) {
+            const targetPrompt = prompts.find(item => item.id == id);
+            if (targetPrompt) {
+                navigator.clipboard.writeText(targetPrompt.text).then(() => {
+                    const btn = document.getElementById(`copy-btn-${id}`);
+                    const originalHTML = btn.innerHTML;
+                    
+                    // Temporary UI state feedback mutation
+                    btn.innerHTML = `<i class="fa-solid fa-check text-emerald-500"></i> Copied!`;
+                    btn.classList.add('bg-emerald-50', 'text-emerald-700');
+                    showToast('Prompt text copied to clipboard!');
+                    
+                    setTimeout(() => {
+                        btn.innerHTML = originalHTML;
+                        btn.classList.remove('bg-emerald-50', 'text-emerald-700');
+                    }, 2000);
+                }).catch(err => {
+                    console.error('Failed to copy prompt text: ', err);
+                });
+            }
+        }
+
+        // Share Prompt Content Logic (Using Modern Web Share API or Text fallback)
+        function sharePrompt(id) {
+            const targetPrompt = prompts.find(item => item.id == id);
+            if (!targetPrompt) return;
+
+            const shareData = {
+                title: targetPrompt.title,
+                text: `Check out this AI Prompt [${targetPrompt.category}]:\n\n"${targetPrompt.text}"`
+            };
+
+            if (navigator.share && navigator.canShare && navigator.canShare(shareData)) {
+                navigator.share(shareData)
+                    .then(() => showToast('Shared successfully!'))
+                    .catch((err) => {
+                        if(err.name !== 'AbortError') showToast('Could not complete share event.');
+                    });
+            } else {
+                // System Fallback if API native sheet isn't supported on device/browser profile
+                navigator.clipboard.writeText(`${shareData.title}\n${shareData.text}`);
+                showToast('Share payload text generated & copied to clipboard!');
+            }
+        }
+
+        // Live Event Listeners for Filters/Searching
+        searchBar.addEventListener('input', renderPrompts);
+        filterCategory.addEventListener('change', renderPrompts);
+
+        // Run Init Matrix Build
+        renderPrompts();
+    </script>
+</body>
+</html>
